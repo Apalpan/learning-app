@@ -177,8 +177,10 @@ const presentationData = {
 // -------------------------------------------------------------------------
 
 document.addEventListener("DOMContentLoaded", () => {
+    initAILiveOrb();
     initNavigation();
     renderTimeline();
+    initMotionEnhancements();
     initSimulators();
     initROICalculator();
     initPresenterStudio();
@@ -261,6 +263,8 @@ function initNavigation() {
             if (targetTab === "tech") {
                 updateRagSimulator();
             }
+
+            updateAILiveMood(targetTab);
         });
     });
 }
@@ -581,6 +585,358 @@ function initQuiz() {
             document.getElementById("quiz-result-screen").style.display = "none";
             document.getElementById("quiz-start-screen").style.display = "block";
         });
+    }
+}
+
+// -------------------------------------------------------------------------
+// 8. AILIVEORB - REUSABLE NEURAL CANVAS ENGINE
+// -------------------------------------------------------------------------
+
+const AILIVE_MOOD_MAP = {
+    timeline: { label: "AILiveOrb - exploring", state: "Explorando", rotation: 0.006, pulse: 0.018, chaos: 0.18, linkAlpha: 0.2 },
+    tech: { label: "AILiveOrb - processing", state: "Procesando", rotation: 0.013, pulse: 0.034, chaos: 0.36, linkAlpha: 0.34 },
+    business: { label: "AILiveOrb - optimizing", state: "Optimizando", rotation: 0.009, pulse: 0.024, chaos: 0.26, linkAlpha: 0.28 },
+    presenter: { label: "AILiveOrb - speaking", state: "Comunicando", rotation: 0.011, pulse: 0.042, chaos: 0.3, linkAlpha: 0.25 },
+    assessment: { label: "AILiveOrb - listening", state: "Escuchando", rotation: 0.005, pulse: 0.016, chaos: 0.15, linkAlpha: 0.2 }
+};
+
+function initAILiveOrb() {
+    const canvas = document.getElementById("ailive-orb");
+    if (!canvas) return;
+
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.aiLiveOrb = new AILiveOrbCanvas(canvas, { reducedMotion: prefersReducedMotion });
+    updateAILiveMood("timeline");
+}
+
+function updateAILiveMood(targetTab) {
+    const mood = AILIVE_MOOD_MAP[targetTab] || AILIVE_MOOD_MAP.timeline;
+    const modeLabel = document.getElementById("ailive-mode-label");
+    const liveState = document.getElementById("hero-live-state");
+
+    if (modeLabel) modeLabel.textContent = mood.label;
+    if (liveState) liveState.textContent = mood.state;
+    if (window.aiLiveOrb) window.aiLiveOrb.setMood(mood);
+}
+
+function initMotionEnhancements() {
+    document.body.classList.add("motion-ready");
+
+    const revealTargets = document.querySelectorAll(
+        ".learning-command-hero, .header-container, .glass-panel, .timeline-event, .metric-card, .agent-node, .slide-card"
+    );
+
+    if (!("IntersectionObserver" in window)) {
+        revealTargets.forEach((el) => el.classList.add("is-visible"));
+        return;
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add("is-visible");
+                observer.unobserve(entry.target);
+            }
+        });
+    }, { threshold: 0.12, rootMargin: "0px 0px -30px 0px" });
+
+    revealTargets.forEach((el, index) => {
+        el.style.transitionDelay = `${Math.min(index * 28, 220)}ms`;
+        observer.observe(el);
+    });
+}
+
+class AILiveOrbCanvas {
+    constructor(canvas, options = {}) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext("2d", { alpha: true });
+        this.reducedMotion = Boolean(options.reducedMotion);
+        this.mouse = { x: 0, y: 0, active: false };
+        this.rotation = { x: 0.18, y: 0, z: 0 };
+        this.time = Math.random() * 1000;
+        this.mood = AILIVE_MOOD_MAP.timeline;
+        this.particles = [];
+        this.links = [];
+        this.satellites = [];
+        this.frameId = null;
+        this.pixelRatio = 1;
+        this.width = 0;
+        this.height = 0;
+        this.center = { x: 0, y: 0 };
+
+        if (!this.ctx) return;
+
+        this.handleResize = this.resize.bind(this);
+        this.handlePointerMove = this.onPointerMove.bind(this);
+        this.handlePointerLeave = this.onPointerLeave.bind(this);
+
+        window.addEventListener("resize", this.handleResize, { passive: true });
+        this.canvas.addEventListener("pointermove", this.handlePointerMove, { passive: true });
+        this.canvas.addEventListener("pointerleave", this.handlePointerLeave, { passive: true });
+
+        this.resize();
+        this.generateNetwork();
+        this.animate();
+    }
+
+    setMood(mood) {
+        this.mood = { ...this.mood, ...mood };
+    }
+
+    resize() {
+        const rect = this.canvas.getBoundingClientRect();
+        const nextWidth = Math.max(rect.width || 360, 240);
+        const nextHeight = Math.max(rect.height || rect.width || 360, 240);
+        this.pixelRatio = Math.min(window.devicePixelRatio || 1, 1.8);
+        this.width = nextWidth;
+        this.height = nextHeight;
+        this.center = { x: this.width / 2, y: this.height / 2 };
+        this.canvas.width = Math.floor(this.width * this.pixelRatio);
+        this.canvas.height = Math.floor(this.height * this.pixelRatio);
+        this.ctx.setTransform(this.pixelRatio, 0, 0, this.pixelRatio, 0, 0);
+
+        this.generateNetwork();
+    }
+
+    generateNetwork() {
+        const baseCount = this.width > 460 ? 760 : this.width > 320 ? 520 : 320;
+        const count = this.reducedMotion ? Math.floor(baseCount * 0.55) : baseCount;
+        const radius = Math.min(this.width, this.height) * 0.31;
+        this.radius = radius;
+        this.particles = [];
+
+        for (let i = 0; i < count; i += 1) {
+            const surfaceBias = Math.random();
+            const theta = Math.random() * Math.PI * 2;
+            const u = Math.random() * 2 - 1;
+            const phi = Math.acos(u);
+            const shell = surfaceBias > 0.32 ? 0.82 + Math.random() * 0.28 : Math.cbrt(Math.random()) * 0.78;
+            const densityGap = Math.sin(theta * 2.4 + phi * 1.7) * 0.1;
+            const r = radius * Math.max(0.26, shell + densityGap);
+            const x = Math.sin(phi) * Math.cos(theta) * r;
+            const y = Math.sin(phi) * Math.sin(theta) * r * (0.78 + Math.random() * 0.18);
+            const z = Math.cos(phi) * r;
+
+            this.particles.push({
+                x,
+                y,
+                z,
+                ox: x,
+                oy: y,
+                oz: z,
+                phase: Math.random() * Math.PI * 2,
+                speed: 0.35 + Math.random() * 0.95,
+                size: 0.85 + Math.random() * 1.95,
+                alpha: 0.36 + Math.random() * 0.58,
+                orbit: Math.random() > 0.86,
+                projected: { x: 0, y: 0, z: 0, scale: 1 }
+            });
+        }
+
+        this.satellites = Array.from({ length: Math.max(8, Math.floor(count * 0.025)) }, (_, i) => ({
+            phase: (i / Math.max(1, count * 0.025)) * Math.PI * 2,
+            distance: radius * (1.04 + Math.random() * 0.28),
+            size: 1.2 + Math.random() * 1.7,
+            speed: 0.32 + Math.random() * 0.28
+        }));
+
+        this.links = this.createLinks(count > 600 ? 145 : count > 400 ? 115 : 72);
+    }
+
+    createLinks(limit) {
+        const candidates = [];
+        const step = Math.max(1, Math.floor(this.particles.length / 260));
+        const maxDistance = this.radius * 0.27;
+
+        for (let i = 0; i < this.particles.length; i += step) {
+            for (let j = i + step; j < this.particles.length; j += step * 4) {
+                const a = this.particles[i];
+                const b = this.particles[j];
+                const dx = a.x - b.x;
+                const dy = a.y - b.y;
+                const dz = a.z - b.z;
+                const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                if (distance < maxDistance && Math.random() > 0.4) {
+                    candidates.push({ a: i, b: j, d: distance, phase: Math.random() * Math.PI * 2 });
+                }
+            }
+        }
+
+        return candidates
+            .sort((a, b) => a.d - b.d)
+            .slice(0, limit);
+    }
+
+    onPointerMove(event) {
+        const rect = this.canvas.getBoundingClientRect();
+        this.mouse.x = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
+        this.mouse.y = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
+        this.mouse.active = true;
+    }
+
+    onPointerLeave() {
+        this.mouse.active = false;
+    }
+
+    rotatePoint(point, t) {
+        const mouseX = this.mouse.active ? this.mouse.x * 0.18 : 0;
+        const mouseY = this.mouse.active ? this.mouse.y * -0.14 : 0;
+        const rotY = this.rotation.y + mouseX;
+        const rotX = this.rotation.x + mouseY;
+        const rotZ = Math.sin(t * 0.12) * 0.08;
+
+        let x = point.x;
+        let y = point.y;
+        let z = point.z;
+
+        const cosY = Math.cos(rotY);
+        const sinY = Math.sin(rotY);
+        const x1 = x * cosY - z * sinY;
+        const z1 = x * sinY + z * cosY;
+
+        const cosX = Math.cos(rotX);
+        const sinX = Math.sin(rotX);
+        const y1 = y * cosX - z1 * sinX;
+        const z2 = y * sinX + z1 * cosX;
+
+        const cosZ = Math.cos(rotZ);
+        const sinZ = Math.sin(rotZ);
+        const x2 = x1 * cosZ - y1 * sinZ;
+        const y2 = x1 * sinZ + y1 * cosZ;
+
+        const perspective = 620;
+        const scale = perspective / (perspective + z2);
+        return {
+            x: this.center.x + x2 * scale,
+            y: this.center.y + y2 * scale,
+            z: z2,
+            scale
+        };
+    }
+
+    drawBackgroundPulse(t, pulse) {
+        const glowRadius = this.radius * (1.28 + pulse * 2.2);
+        const gradient = this.ctx.createRadialGradient(this.center.x, this.center.y, this.radius * 0.12, this.center.x, this.center.y, glowRadius);
+        gradient.addColorStop(0, "rgba(108,255,174,0.18)");
+        gradient.addColorStop(0.42, "rgba(55,255,139,0.07)");
+        gradient.addColorStop(0.78, "rgba(11,140,205,0.045)");
+        gradient.addColorStop(1, "rgba(0,0,0,0)");
+        this.ctx.fillStyle = gradient;
+        this.ctx.beginPath();
+        this.ctx.arc(this.center.x, this.center.y, glowRadius, 0, Math.PI * 2);
+        this.ctx.fill();
+
+        this.ctx.save();
+        this.ctx.translate(this.center.x, this.center.y);
+        this.ctx.rotate(t * 0.08);
+        this.ctx.strokeStyle = `rgba(108,255,174,${0.08 + pulse})`;
+        this.ctx.lineWidth = 1;
+        this.ctx.setLineDash([5, 18]);
+        this.ctx.beginPath();
+        this.ctx.ellipse(0, 0, this.radius * 1.02, this.radius * 0.58, 0, 0, Math.PI * 2);
+        this.ctx.stroke();
+        this.ctx.restore();
+    }
+
+    drawLinks(t) {
+        this.ctx.save();
+        this.ctx.lineCap = "round";
+        this.links.forEach((link, idx) => {
+            const a = this.particles[link.a];
+            const b = this.particles[link.b];
+            if (!a || !b) return;
+
+            const alphaWave = 0.42 + Math.sin(t * 2.1 + link.phase + idx * 0.08) * 0.32;
+            const depth = Math.max(0.18, (a.projected.scale + b.projected.scale) * 0.5);
+            const alpha = Math.max(0, this.mood.linkAlpha * alphaWave * depth);
+
+            this.ctx.strokeStyle = `rgba(108,255,174,${alpha})`;
+            this.ctx.lineWidth = Math.max(0.35, depth * 0.9);
+            this.ctx.beginPath();
+            this.ctx.moveTo(a.projected.x, a.projected.y);
+            this.ctx.lineTo(b.projected.x, b.projected.y);
+            this.ctx.stroke();
+        });
+        this.ctx.restore();
+    }
+
+    drawParticles(t, pulse) {
+        this.particles.forEach((particle, index) => {
+            const breathe = Math.sin(t * particle.speed + particle.phase) * this.mood.chaos;
+            const thought = Math.sin(t * 1.7 + index * 0.13) * this.mood.pulse * this.radius;
+            const radial = 1 + pulse + breathe * 0.025;
+
+            particle.x = particle.ox * radial + Math.sin(t * 0.9 + particle.phase) * thought;
+            particle.y = particle.oy * radial + Math.cos(t * 0.7 + particle.phase) * thought * 0.8;
+            particle.z = particle.oz * radial + Math.sin(t * 1.1 + particle.phase) * thought;
+
+            if (particle.orbit) {
+                const orbitAngle = t * 0.28 + particle.phase;
+                particle.x += Math.cos(orbitAngle) * this.radius * 0.08;
+                particle.z += Math.sin(orbitAngle) * this.radius * 0.08;
+            }
+
+            particle.projected = this.rotatePoint(particle, t);
+
+            const scale = particle.projected.scale;
+            const alpha = Math.min(1, particle.alpha * (0.52 + scale * 0.62));
+            const size = particle.size * scale * (1 + pulse * 3);
+
+            this.ctx.fillStyle = index % 7 === 0
+                ? `rgba(184,255,106,${alpha})`
+                : `rgba(226,255,239,${alpha})`;
+            this.ctx.beginPath();
+            this.ctx.arc(particle.projected.x, particle.projected.y, size, 0, Math.PI * 2);
+            this.ctx.fill();
+
+            if (index % 19 === 0) {
+                this.ctx.strokeStyle = `rgba(108,255,174,${alpha * 0.2})`;
+                this.ctx.beginPath();
+                this.ctx.arc(particle.projected.x, particle.projected.y, size * 3.4, 0, Math.PI * 2);
+                this.ctx.stroke();
+            }
+        });
+    }
+
+    drawSatellites(t) {
+        this.satellites.forEach((satellite, index) => {
+            const angle = satellite.phase + t * satellite.speed;
+            const point = {
+                x: Math.cos(angle) * satellite.distance,
+                y: Math.sin(angle * 0.74 + index) * satellite.distance * 0.22,
+                z: Math.sin(angle) * satellite.distance
+            };
+            const projected = this.rotatePoint(point, t);
+            const alpha = 0.24 + Math.sin(t * 2 + satellite.phase) * 0.14;
+
+            this.ctx.fillStyle = `rgba(108,255,174,${alpha})`;
+            this.ctx.beginPath();
+            this.ctx.arc(projected.x, projected.y, satellite.size * projected.scale, 0, Math.PI * 2);
+            this.ctx.fill();
+
+            this.ctx.strokeStyle = `rgba(108,255,174,${alpha * 0.44})`;
+            this.ctx.beginPath();
+            this.ctx.arc(projected.x, projected.y, satellite.size * 5 * projected.scale, 0, Math.PI * 2);
+            this.ctx.stroke();
+        });
+    }
+
+    animate() {
+        if (!this.ctx) return;
+
+        this.time += this.reducedMotion ? 0.004 : 0.016;
+        const t = this.time;
+        const pulse = Math.sin(t * this.mood.pulse * 42) * this.mood.pulse + Math.sin(t * 0.41) * 0.012;
+        this.rotation.y += this.reducedMotion ? this.mood.rotation * 0.22 : this.mood.rotation;
+        this.rotation.x = 0.18 + Math.sin(t * 0.16) * 0.08;
+
+        this.ctx.clearRect(0, 0, this.width, this.height);
+        this.drawBackgroundPulse(t, Math.abs(pulse));
+        this.drawParticles(t, pulse);
+        this.drawLinks(t);
+        this.drawSatellites(t);
+
+        this.frameId = window.requestAnimationFrame(() => this.animate());
     }
 }
 

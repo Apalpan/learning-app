@@ -14,6 +14,13 @@
 </head>
 <body>
 
+    <div class="ambient-backdrop" aria-hidden="true">
+        <span class="ambient-grid"></span>
+        <span class="ambient-orb ambient-orb-one"></span>
+        <span class="ambient-orb ambient-orb-two"></span>
+        <span class="ambient-scanline"></span>
+    </div>
+
     <div class="app-container">
         
         <!-- =========================================================================
@@ -24,6 +31,7 @@
             <!-- Brand Section with official brand.aecode.ai logo -->
             <div class="brand-section">
                 <div class="brand-title-row">
+                    <img class="brand-logo-image" src="assets/aecode-logo-clear.svg" alt="AECODE Ingenieria & Construccion Moderna">
                     <svg class="brand-logo-svg" viewBox="0 0 151 21" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="AECODE Logo">
                         <g clip-path="url(#clip0_5316_33)">
                             <path d="M29.7898 0.234827V4.62054H29.7879V7.98695H29.7898V12.3745H29.7879V15.7697H29.7898V20.1067C27.687 19.8379 26.2069 18.2774 26.182 16.154C26.1381 12.1345 26.1419 8.11323 26.182 4.09555C26.2031 2.0804 27.7501 0.49281 29.7898 0.234827Z" fill="white"></path>
@@ -48,12 +56,13 @@
                         </defs>
                     </svg>
                 </div>
-                <div class="brand-subtitle">Ingeniería & Construcción</div>
+                <div class="brand-subtitle">Ingenieria & Construccion Moderna</div>
             </div>
             
             <!-- Aecodito mascot speech bubble helper -->
             <div class="aecodito-sidebar-box" id="aecodito-helper" aria-label="Ayudante Virtual Aecodito">
                 <div class="aecodito-avatar-wrapper">
+                    <img class="aecodito-clear-image" src="assets/aecodito-clear.svg" alt="Aecodito">
                     <svg class="aecodito-avatar-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
                         <!-- Robot Base/Shoulders -->
                         <path d="M28 78 L72 78 L66 94 L34 94 Z" fill="#E2E8F0" stroke="#3A4065" stroke-width="3" />
@@ -146,6 +155,56 @@
            MAIN DISPLAY WORKSPACE
            ========================================================================= -->
         <main class="main-content">
+            <section class="learning-command-hero" aria-label="Panel vivo de aprendizaje AECODE">
+                <div class="hero-intelligence-copy">
+                    <span class="section-tag">AECODE Learning OS</span>
+                    <h1>
+                        <span>Aprendizaje</span>
+                        <span>aplicado con</span>
+                        <span>inteligencia viva.</span>
+                    </h1>
+                    <p>
+                        Una experiencia interactiva para entender IA, agentes, RAG, ROI y evidencia tecnica dentro de un entorno visual mas dinamico.
+                    </p>
+
+                    <div class="hero-signal-grid" aria-label="Indicadores de aprendizaje">
+                        <div class="hero-signal-card">
+                            <span>Skill Loop</span>
+                            <strong>Ruta + Practica</strong>
+                        </div>
+                        <div class="hero-signal-card">
+                            <span>Motor IA</span>
+                            <strong>AILiveOrb</strong>
+                        </div>
+                        <div class="hero-signal-card">
+                            <span>Estado</span>
+                            <strong id="hero-live-state">Explorando</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="ailive-stage" aria-label="AILiveOrb neural animation">
+                    <canvas id="ailive-orb" class="ailive-orb-canvas"></canvas>
+                    <div class="ailive-rings" aria-hidden="true">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+                    <div class="ailive-status-chip">
+                        <span class="live-dot"></span>
+                        <span id="ailive-mode-label">AILiveOrb - thinking</span>
+                    </div>
+                </div>
+
+                <div class="hero-mascot-card" aria-label="Aecodito">
+                    <img src="assets/aecodito-clear.svg" alt="Aecodito" class="hero-mascot-image">
+                    <div>
+                        <span class="section-tag">Guia visual</span>
+                        <strong>Aecodito activo</strong>
+                        <p>El acompanante visual cambia de energia segun el modulo que explores.</p>
+                    </div>
+                </div>
+            </section>
             
             <!-- Global Interactive Header -->
             <header class="header-container" aria-label="Encabezado del Módulo">

@@ -106,3 +106,13 @@ Al presentar o desplegar esta aplicación, demuestras competencias en:
 - **UI/UX Cyberpunk Premium:** Diseño adaptativo, uso de variables nativas de CSS3, transiciones avanzadas y efectos dinámicos en modo oscuro.
 - **Modelación Financiera de Tecnologías:** Comprensión matemática aplicada del costo de llamadas por API y el impacto en presupuestos de TI.
 - **Estructuración de Flujos de IA:** Capacidad para diseñar arquitecturas de agentes autónomos bajo el estándar industrial ReAct.
+
+---
+
+## Version visual 2026-05-29
+
+- Nuevo panel vivo de aprendizaje con `AILiveOrb`.
+- Motor canvas reutilizable para red neuronal verde: particulas, nodos, conexiones, satelites, pulso y respuesta al mouse.
+- Estados visuales por modulo: exploring, processing, optimizing, speaking y listening.
+- Logo AECODE y Aecodito movidos a `assets/` como recursos claros reutilizables.
+- Mas microinteracciones: reveal progresivo, glow, scanline, tarjetas reactivas y fondo neural animado.
